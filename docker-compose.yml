@@ -1,11 +1,8 @@
-version: "3.7"
-
 networks:
   mojaloop-net:
     name: mojaloop-net
 
 services:
-
   ## Testing Toolkit
   mojaloop-testing-toolkit:
     image: mojaloop/ml-testing-toolkit:v18.11.2
@@ -13,6 +10,7 @@ services:
     volumes:
       - "./docker/ml-testing-toolkit/spec_files:/opt/app/spec_files"
       - "./docker/ml-testing-toolkit/test-cases:/opt/app/examples"
+      - "./docker/ml-testing-toolkit/test-cases/collections:/opt/app/collections"
     ports:
       - "9440:4040"
       - "9550:5050"
@@ -36,7 +34,6 @@ services:
     ports:
       - "9660:6060"
     environment:
-      ## Change localhost to the host IP if you are running the UI on a different machine
       - API_BASE_URL=http://localhost:9550
       - AUTH_ENABLED=FALSE
     command:
@@ -46,64 +43,167 @@ services:
     networks:
       - mojaloop-net
 
-  ttk-provisioning-gp:
-    image: mojaloop/ml-testing-toolkit-client-lib:v1.9.1
-    volumes:
-      - "./docker/ml-testing-toolkit/test-cases/collections:/opt/app/collections"
-      - "./docker/ml-testing-toolkit/test-cases/environments:/opt/app/environments"
-      - "./reports:/opt/app/reports"
-    depends_on:
-      mojaloop-testing-toolkit:
-        condition: service_healthy
-      central-ledger:
-        condition: service_healthy
-      central-handler-position-batch:
-        condition: service_healthy
-      ml-api-adapter:
-        condition: service_healthy
-      account-lookup-service:
-        condition: service_healthy
-      quoting-service:
-        condition: service_healthy
-      quoting-service-handler:
-        condition: service_healthy
-    networks:
-      - mojaloop-net
-    command:
-      - sh
-      - -c
-      - "npm run cli -- -u http://mojaloop-testing-toolkit:5050 -l 2 -i collections/provisioning -e environments/default-env.json --labels std-gp --save-report true --report-format html --report-target file://reports/ttk-provisioning-gp-report.html"
-    user: root
-    profiles:
-      - ttk-provisioning-gp
+  # ttk-provisioning-gp:
+  #   image: mojaloop/ml-testing-toolkit-client-lib:v1.9.1
+  #   volumes:
+  #     - "./docker/ml-testing-toolkit/test-cases/collections:/opt/app/collections"
+  #     - "./docker/ml-testing-toolkit/test-cases/environments:/opt/app/environments"
+  #     - "./reports:/opt/app/reports"
+  #   depends_on:
+  #     mojaloop-testing-toolkit:
+  #       condition: service_healthy
+  #   networks:
+  #     - mojaloop-net
+  #   command:
+  #     - sh
+  #     - -c
+  #     - "npm run cli -- -u http://mojaloop-testing-toolkit:5050 -l 2 -i collections/provisioning -e environments/default-env.json --labels std-gp --save-report true --report-format html --report-target file://reports/ttk-provisioning-gp-report.html"
+  #   user: root
+  #   profiles:
+  #     - ttk-provisioning-gp
 
-  ttk-tests-gp:
-    image: mojaloop/ml-testing-toolkit-client-lib:v1.9.1
-    volumes:
-      - "./docker/ml-testing-toolkit/test-cases/collections:/opt/app/collections"
-      - "./docker/ml-testing-toolkit/test-cases/environments:/opt/app/environments"
-      - "./reports:/opt/app/reports"
-    depends_on:
-      mojaloop-testing-toolkit:
-        condition: service_healthy
-      central-ledger:
-        condition: service_healthy
-      central-handler-position-batch:
-        condition: service_healthy
-      ml-api-adapter:
-        condition: service_healthy
-      account-lookup-service:
-        condition: service_healthy
-      quoting-service:
-        condition: service_healthy
-      quoting-service-handler:
-        condition: service_healthy
-      ttk-provisioning-gp:
-        condition: service_completed_successfully
+  # ttk-tests-gp:
+  #   image: mojaloop/ml-testing-toolkit-client-lib:v1.9.1
+  #   volumes:
+  #     - "./docker/ml-testing-toolkit/test-cases/collections:/opt/app/collections"
+  #     - "./docker/ml-testing-toolkit/test-cases/environments:/opt/app/environments"
+  #     - "./reports:/opt/app/reports"
+  #   depends_on:
+  #     mojaloop-testing-toolkit:
+  #       condition: service_healthy
+  #     ttk-provisioning-gp:
+  #       condition: service_completed_successfully
+  #   networks:
+  #     - mojaloop-net
+  #   command:
+  #     - sh
+  #     - -c
+  #     - "npm run cli -- -u http://mojaloop-testing-toolkit:5050 -l 2 -i collections/tests -e environments/default-env.json --labels std-gp --report-format html --save-report true --report-target file://reports/ttk-gp-tests-report.html"
+  #   user: root
+
+
+  payeefsp-redis:
+    image: "redis:6.2.4-alpine"
+    container_name: payeefsp-redis
+    command: redis-server --port 6381
+    ports:
+      - "6381:6381"
     networks:
       - mojaloop-net
-    command:
-      - sh
-      - -c
-      - "npm run cli -- -u http://mojaloop-testing-toolkit:5050 -l 2 -i collections/tests -e environments/default-env.json --labels std-gp --report-format html --save-report true --report-target file://reports/ttk-gp-tests-report.html"
+  
+  payeefsp-sdk:
+    image: mojaloop/sdk-scheme-adapter:${SDK_SCHEME_ADAPTER_VERSION}
+    container_name: payeefsp-sdk
+    env_file: envs/payeefsp-sdk.env
+    depends_on:
+      - payeefsp-redis
+      - mojaloop-testing-toolkit
+    command: yarn start:api-svc
     user: root
+    networks:
+      - mojaloop-net
+
+  payerfsp-redis:
+    image: "redis:6.2.4-alpine"
+    container_name: payerfsp-redis
+    command: redis-server --port 6383
+    ports:
+      - "6383:6383"
+    networks:
+      - mojaloop-net
+
+  payerfsp-sdk:
+    image: mojaloop/sdk-scheme-adapter:${SDK_SCHEME_ADAPTER_VERSION}
+    container_name: payerfsp-sdk
+    env_file: envs/payerfsp-sdk.env
+    depends_on:
+      - payerfsp-redis
+      - mojaloop-testing-toolkit
+    command: yarn start:api-svc
+    user: root
+    networks:
+      - mojaloop-net
+
+  testfsp1-redis:
+    image: "redis:6.2.4-alpine"
+    container_name: testfsp1-redis
+    command: redis-server --port 6385
+    ports:
+      - "6385:6385"
+    networks:
+      - mojaloop-net
+
+  testfsp1-sdk:
+    image: mojaloop/sdk-scheme-adapter:${SDK_SCHEME_ADAPTER_VERSION}
+    container_name: testfsp1-sdk
+    env_file: envs/testfsp1-sdk.env
+    depends_on:
+      - testfsp1-redis
+      - mojaloop-testing-toolkit
+    command: yarn start:api-svc
+    user: root
+    networks:
+      - mojaloop-net
+
+  testfsp2-redis:
+    image: "redis:6.2.4-alpine"
+    container_name: testfsp2-redis
+    command: redis-server --port 6387
+    ports:
+      - "6387:6387"
+    networks:
+      - mojaloop-net
+
+  testfsp2-sdk:
+    image: mojaloop/sdk-scheme-adapter:${SDK_SCHEME_ADAPTER_VERSION}
+    container_name: testfsp2-sdk
+    env_file: envs/testfsp2-sdk.env
+    depends_on:
+      - testfsp2-redis
+      - mojaloop-testing-toolkit
+    command: yarn start:api-svc
+    user: root
+    networks:
+      - mojaloop-net
+
+  testfsp3-redis:
+    image: "redis:6.2.4-alpine"
+    container_name: testfsp3-redis
+    command: redis-server --port 6389
+    ports:
+      - "6389:6389"
+    networks:
+      - mojaloop-net
+
+  testfsp3-sdk:
+    image: mojaloop/sdk-scheme-adapter:${SDK_SCHEME_ADAPTER_VERSION}
+    container_name: testfsp3-sdk
+    env_file: envs/testfsp3-sdk.env
+    depends_on:
+      - testfsp3-redis
+      - mojaloop-testing-toolkit
+    command: yarn start:api-svc
+    user: root
+    networks:
+      - mojaloop-net
+
+  testfsp4-redis:
+    image: "redis:6.2.4-alpine"
+    container_name: testfsp4-redis
+    command: redis-server --port 6391
+    ports:
+      - "6391:6391"
+    networks:
+      - mojaloop-net
+
+  testfsp4-sdk:
+    image: mojaloop/sdk-scheme-adapter:${SDK_SCHEME_ADAPTER_VERSION}
+    container_name: testfsp4-sdk
+    env_file: envs/testfsp4-sdk.env
+    depends_on:
+      - testfsp4-redis
+      - mojaloop-testing-toolkit
+    command: yarn start:api-svc
+    user: root
+    networks:
+      - mojaloop-net
