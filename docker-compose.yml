@@ -99,6 +99,10 @@ services:
       - payeefsp-redis
       - mojaloop-testing-toolkit
     command: yarn start:api-svc
+    ports:
+      - "4100:4000"
+      - "4101:4001"
+      - "4102:4002"
     user: root
     networks:
       - mojaloop-net
@@ -120,6 +124,9 @@ services:
       - payerfsp-redis
       - mojaloop-testing-toolkit
     command: yarn start:api-svc
+    ports:
+      - "4200:4000"
+      - "4202:4002"
     user: root
     networks:
       - mojaloop-net
@@ -141,6 +148,9 @@ services:
       - testfsp1-redis
       - mojaloop-testing-toolkit
     command: yarn start:api-svc
+    ports:
+      - "4300:4000"
+      - "4302:4002"
     user: root
     networks:
       - mojaloop-net
@@ -162,6 +172,9 @@ services:
       - testfsp2-redis
       - mojaloop-testing-toolkit
     command: yarn start:api-svc
+    ports:
+      - "4400:4000"
+      - "4402:4002"
     user: root
     networks:
       - mojaloop-net
@@ -183,6 +196,9 @@ services:
       - testfsp3-redis
       - mojaloop-testing-toolkit
     command: yarn start:api-svc
+    ports:
+      - "4500:4000"
+      - "4502:4002"
     user: root
     networks:
       - mojaloop-net
@@ -204,6 +220,9 @@ services:
       - testfsp4-redis
       - mojaloop-testing-toolkit
     command: yarn start:api-svc
+    ports:
+      - "4600:4000"
+      - "4602:4002"
     user: root
     networks:
       - mojaloop-net
