@@ -7,17 +7,17 @@
       {
         "method": "put",
         "path": "/parties",
-        "endpoint": "http://account-lookup-service:4002"
+        "endpoint": "http://host.docker.internal:4002"
       },
       {
         "method": "put",
         "path": "/quotes",
-        "endpoint": "http://quoting-service:3002"
+        "endpoint": "http://host.docker.internal:3002"
       },
       {
         "method": "put",
         "path": "/transfers",
-        "endpoint": "http://ml-api-adapter:3000"
+        "endpoint": "http://host.docker.internal:3000"
       },
       {
         "method": "put",
